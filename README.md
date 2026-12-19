@@ -1,1 +1,99 @@
 # Z-AAC
+
+> 中文版：[README.md](README.md) | English version: [README_en.md](README_en.md)
+
+**一个独立的纯 Pascal AAC-LC 编解码库，支持 ADTS / M4A / WAV 读写，兼容 FPC 与 Delphi，MIT 许可证。**
+
+## 这个仓库有什么用
+
+- **AAC-LC 编码与解码**：纯 Pascal 实现 ISO/IEC 14496-3 AAC-LC（object type 2）编码器与解码器，13 个标准采样率 7350–96000 Hz、单声道/立体声、8–512 kbps；输出 ADTS 或 M4A，解码输出 float32 PCM。
+- **容器与 PCM 读写**：ADTS 读写与逐帧探针、M4A（ISO BMFF 纯音频）读写与 ADTS ↔ M4A 互转、WAV 8/16/24/32-bit PCM 与 32-bit float 及 `WAVE_FORMAT_EXTENSIBLE` 读入、16-bit PCM 写出；提供内存缓冲、标准 `TStream`、文件包装三层接口。
+- **零外部依赖**：只使用标准 RTL（`System`、`SysUtils`、`Classes`、`Math`），不依赖 Z 框架、不链接 C 库、不携带 DLL；把 `src\` 整个目录复制到项目即可使用，编译器差异集中在 `AAC.Define.inc` 一个文件。
+- **双编译器与已实测平台**：同一份源码在 FPC 3.2.2（Windows x64、Debian 13 x64）与 Delphi 13（Win64、Win32、Linux x64）下通过 129 项自测，并与 FFmpeg 3.4.2 完成双向互操作（FFmpeg 输出由本库解码 SNR 135.52 / 135.53 dB，本库输出经 FFmpeg 解码 SNR 63.86 dB）。
+- **可修改、可裁剪、可集成**：MIT 许可，纯源码交付；可按需拆出编码器、解码器、M4A 或 ADTS 相关单元，也可直接作为自己实现或调整 AAC 的起点。
+- **降低集成成本与 token 开销**：这是一个剥离后的完善组件，接口、验证结论和演示都已就绪；接入新项目或让 AI 继续修改时，不需要重新阅读原有 Z 体系。
+
+### 适用场景
+
+- 需要 AAC-LC 编解码或 ADTS / M4A 读写的桌面工具、服务端批处理、命令行工具。
+- 只需要一个小型音频编解码能力、不想引入 Z 框架、FFmpeg 或外部 DLL 的项目。
+- 对部署体积、源码可控性和 FPC / Delphi 双编译器兼容性敏感的项目。
+- 作为学习 AAC-LC 编解码、ADTS / M4A 容器格式的参考工程。
+
+如果还需要容器封装、播放、采集、推流或完整多格式编解码，本仓库不承担这些职责，应选择更完整的体系，例如 Z-MediaKit（<https://github.com/PassByYou888/Z-MediaKit>）、MiniAudio 的 Pascal 移植（<https://github.com/PassByYou888/MiniAudioPortPascal>）或 FFmpeg（<https://ffmpeg.org/>）。Z-AAC 也可以作为这些体系底层的 AAC-LC 基础组件使用。
+
+## 独立组件说明
+
+Z-AAC 原本是 Z 系中深度绑定 `Z.Define.inc`、`Z.Core`、`TCore_Stream` 等基础库的 `Z.AAC.*` 组件；经 Pascal Unit Rewrite 改名并剥离 Z 系依赖后，它成为一个独立小项目，可以直接复制、修改、分发并集成到任意 FPC / Delphi 工程中，不依赖也不再引入 Z 体系的任何单元。
+
+## 算法、著作权与专利说明
+
+> 本节不是法律意见。商业使用请结合所在法域咨询专业律师。
+
+- **著作权与许可**：本仓库的源码、静态表、演示与文档由作者独立编写，按根目录 [`LICENSE`](LICENSE) 中的 MIT 许可证发布（Copyright (c) 2026 老张）。MIT 允许使用、复制、修改、合并、发布、分发、再许可和销售，再分发时需保留版权声明与许可声明；不包含 FAAD2、fdk-aac、FFmpeg 等第三方编解码器的源码或二进制。个别注释引用了参考实现的行为（例如 `AAC.Decoder.pas` 中 TNS 反射系数转 LPC 按 FFmpeg `compute_lpc_coefs` 的 `normalize=0` 语义对齐），代码为独立编写。
+- **格式与实现**：实现的是 ISO/IEC 14496-3（MPEG-4 Audio）的 AAC-LC 子集，以及 ADTS、M4A（ISO BMFF）和 WAV 读写。ISO/IEC 标准文本本身受著作权保护，本仓库未附带规范文本；源码中的窗函数、Huffman 码本、量化表等为互操作所需的规范定义数值。
+- **算法**：AAC-LC 涉及的 MDCT / IMDCT、Huffman 编码、量化、TNS 等均为公开的数学与工程方法。著作权通常保护具体代码表达，不延及抽象算法、数学公式或格式思想；不同法域的具体认定不同，本说明不构成法律保证。
+- **专利**：AAC 不是免版税标准。历史上 Fraunhofer IIS、Dolby、Sony、Nokia、Philips、ETRI、AT&T 等持有 AAC 相关专利，许可通常通过专利池管理（如 Via LA 的 AAC 专利池；MPEG LA 与 Via Licensing 于 2023 年合并为 Via LA）。部分早期专利可能已到期，但专利具有地域性和时效性，各国家/地区状态不同，较晚的改进专利或延续案可能仍有效，不能假设全部免费。商业分发 AAC 编码器或解码器（尤其硬件产品或应用商店软件）在部分国家/地区可能需要取得专利许可；作者未做过专利检索或 FTO 分析，也不提供任何专利许可（MIT 仅涉及代码著作权）。大规模商业分发、硬件嵌入或进入专利活跃市场前，请自行检索专利或咨询专业律师；需要完全免版税的替代方案时可考虑 Opus（作者另有纯 Pascal 的 Z-Opus 仓库）。
+- **名称与标识**：`Z-AAC`、`AAC`、`AAC-LC`、`ISO/IEC 14496-3` 等名称仅用于说明格式兼容性，不代表 ISO/IEC、MPEG、Fraunhofer、Dolby 或任何专利池的官方认证、赞助或背书。
+- **无担保**：本项目按“现状”提供，不提供任何明示或暗示担保，使用风险由使用者自行承担，详见 [`LICENSE`](LICENSE)。
+
+## 仓库结构与使用
+
+```text
+src/            AAC-LC 编解码库（9 个 .pas + 2 个 .inc）：AAC.pas 门面、AAC.Encoder / AAC.Decoder / AAC.Filterbank / AAC.Huffman / AAC.BitIO / AAC.Tables / AAC.M4A / AAC.Types 与 AAC.Define.inc
+demo/           四台 Lazarus 演示工程（_996_AAC_HelloWorld、_997_AAC_Encode、_998_AAC_Decode、_999_AAC_Probe）与 pmmake.pms 构建脚本
+README.md       中文说明
+README_en.md    英文说明
+LICENSE         MIT 许可证
+```
+
+最小使用方式：把 `src\` 加入工程的单元搜索路径（Lazarus 的 `OtherUnitFiles` 或 Delphi 全局 Library Path，使用相对路径），然后 `uses AAC.Types, AAC;`，调用文件接口 `AACEncodeWavFile` / `AACDecodeWavFile` / `AACM4AEncodeWavFile` / `AACM4ADecodeWavFile`，或流接口 `AACEncodeWavStream` / `AACDecodeToPcmStream` / `AACM4AEncodeWavStream` / `AACM4ADecodeToPcm`。
+
+```pascal
+uses
+  AAC.Types, AAC;
+
+var
+  ok: Boolean;
+  err: string;
+  frames: Int64;
+begin
+  ok := AACEncodeWavFile('input.wav', 'output.aac', 128, err);
+  if ok then
+    ok := AACDecodeWavFile('output.aac', 'back.wav', frames, err);
+  if not ok then
+    WriteLn(err);
+end.
+```
+
+构建与演示：演示工程文件由 `pmmake`（Pascal Make / Z-PasMake：<https://github.com/PassByYou888/Z-PasMake>）统一生成，所有工程路径均为相对路径。当前仓库只有 4 个 Lazarus `.lpr`，因此 `demo\pmmake.pms` 生成 4 个 `.lpi`，暂无 `.dproj`（脚本 `kinds = both`，以后新增 `.dpr` 会自动生成对应 `.dproj`）。
+
+```bat
+pmmake demo\pmmake.pms --build --mode=Release
+lazbuild demo\_996_AAC_HelloWorld\_996_AAC_HelloWorld.lpi
+demo\Binary\_996_AAC_HelloWorld.exe --selftest
+```
+
+四台演示都支持 `--selftest`（无界面自检，结果写入 `<exe>_run.log`）和 `--shot`（自动截图后退出），日志框锚定四边、随窗口缩放伸缩。
+
+## 项目状态与边界
+
+- 核心能力：✅ AAC-LC 编码 / 解码、ADTS 读写与探针、M4A 读写与 ADTS ↔ M4A 互转、WAV 读写（8/16/24/32-bit PCM、32-bit float、`WAVE_FORMAT_EXTENSIBLE`）。
+- 编译器验证：✅ FPC 3.2.2（Windows x64、Debian 13 x64）与 Delphi 13（Win64、Win32、Linux x64 交叉编译并在 Debian 13 运行）129 / 129 项自测通过；FFmpeg 3.4.2 双向互操作通过。
+- 演示工程：✅ 4 台 Lazarus 工程（`.lpi` + `.lpr` + `.lfm` + `.pas`），`pmmake demo\pmmake.pms --build --mode=Release` 构建全部通过，四台 `--selftest` 全部 PASS，重复运行 `pmmake` 幂等。
+- 跨平台：⚠️ 已验证小端 CPU（Windows x64 / Win32 / Linux x86_64）；大端目标在 `AAC.Define.inc` 编译期直接 `{$MESSAGE FATAL}`；macOS、移动端等未实测，需自行验证。
+- 能力边界：仅支持 AAC-LC，不支持 Main / SSR / LTP / HE-AAC / HE-AAC v2 / xHE-AAC；编码器只使用 ONLY_LONG 窗，不实现 short 窗切换、MS / IS / PNS / TNS / pulse / FIL / gapless；不含播放器、流媒体协议栈或音频设备功能；无 C ABI / FFI 导出层，无预编译二进制。FPC 与 Delphi 的编码输出可能相差几个字节（RTL 三角函数末位舍入差异），不要断言逐字节一致。
+
+## 许可证
+
+**MIT** —— 可自由使用、复制、修改、合并、发布、分发、再许可和销售，再分发时保留版权与许可声明即可；不授予任何 AAC 专利许可。详见 [`LICENSE`](LICENSE)。
+
+## 关于作者
+
+**老张（QQ: 600585）**
+
+看不惯小工具为了一个 AAC 编解码就得拖进整套框架，于是把 AAC 从 Z 系里剥离出来，做成一个可以自由 copy、修改、集成的独立组件。
+
+欢迎提 Issue、PR 或直接拿去集成。采用前请务必自行编译并验证你的实际场景。
+
+**2026**，持续维护中。
