@@ -1,0 +1,219 @@
+# Z-AAC
+
+> Z-AAC is a standalone pure-Pascal ISO/IEC 14496-3 AAC-LC encoder and decoder for FPC/Lazarus and Delphi. It provides ADTS and M4A (ISO BMFF audio-only) reading/writing, WAV input/output, streaming and file helpers, with no external dependencies and an MIT license for the source code.
+>
+> Z-AAC 是一个独立的纯 Pascal AAC-LC 编解码库，支持 ADTS / M4A / WAV 读写，提供内存、TStream 与文件三层接口，仅依赖标准 RTL，兼容 FPC 与 Delphi，代码采用 MIT 许可（不包含 AAC 专利许可）。
+
+This file is the LLM/agent index for the repository. It records verified capabilities, public APIs, source layout and limits. Read `README_en.md` for the public overview and the `src/*.pas` interface sections for exact signatures.
+
+## Key facts
+
+- Repository: https://github.com/PassByYou888/Z-AAC
+- Library name: `Z-AAC (ISO/IEC 14496-3 AAC-LC encoder + decoder)`
+- Library version: `1.2` (`AAC_LIBRARY_VERSION` in `src/AAC.pas`)
+- Code license: MIT, Copyright (c) 2026 老张. See `LICENSE`. MIT covers code copyright only; it grants no AAC patent license.
+- Format scope: ISO/IEC 14496-3 AAC-LC (object type 2) subset; ADTS, M4A (ISO BMFF audio-only), WAV.
+- Language: Object Pascal (Delphi mode under FPC). 9 `.pas` units + 2 `.inc` files under `src/`.
+- Dependencies: standard RTL only — `System`, `SysUtils`, `Classes`, `Math`. Startup flags live in `src/AAC.Define.inc`. No Z framework, no C library, no DLL.
+- Verified toolchains: FPC 3.2.2 (Windows x64, Debian 13 x64) and Delphi 13 (Win64, Win32, Linux x64 cross-compiled and run on Debian 13); 129 / 129 self-tests pass. Interoperability tested with FFmpeg 3.4.2 in both directions.
+- Platform constraint: little-endian targets only; `AAC.Define.inc` rejects big-endian targets at compile time. Windows x64/Win32 and Linux x86_64 are the verified little-endian targets; macOS and mobile targets are untested.
+- Primary entry unit: `src/AAC.pas` (`uses AAC.Types, AAC;`).
+- Integration: add `src/` to the unit search path; copy the whole `src/` directory together with its `.inc` files.
+
+## What it provides
+
+- **AAC-LC encoding**: object type 2, 13 standard sample rates 7350–96000 Hz, mono/stereo, 8–512 kbps. Outputs ADTS frames or raw AAC-LC access units inside M4A. Emits a standard 1024-sample priming frame so decoded sample 1024 corresponds to source sample 0.
+- **AAC-LC decoding**: parses ADTS or M4A, supports the 13 standard sample rates and mono/stereo; handles long and short window sequences, sine and KBD windows, section/scalefactor Huffman decoding, pulses, TNS, mid/side and intensity stereo, PNS, IMDCT, overlap-add and output as interleaved float32 PCM.
+- **ADTS**: encode, decode, probe `/CRC` metadata, parse/build 7-byte ADTS headers; frame length limit 8191 bytes.
+- **M4A**: read/write audio-only ISO BMFF files; probe M4A metadata; encode/decode; convert ADTS to M4A (`AACM4AWriteFromAdts`) and extract ADTS from M4A (`AACM4AExtractAdts`).
+- **WAV**: reads 8/16/24/32-bit integer PCM, 32-bit float, and `WAVE_FORMAT_EXTENSIBLE`; writes 16-bit PCM. Stream and file helpers.
+- **Three API layers**: memory buffer/pointer helpers, `TStream` routines (primary), and thin `TFileStream` wrappers.
+- **Limitations by design**: encoder is simple and deterministic, not a replacement for high-quality AAC encoders; decoder rejects AAC Main/SSR/LTP/HE-AAC profiles explicitly.
+
+## When to use it
+
+- Desktop tools, batch processors or command-line tools needing AAC-LC encode/decode or ADTS / M4A / WAV conversion.
+- Pascal projects that want a small self-contained AAC component without FFmpeg, FAAD2, fdk-aac, Z framework or runtime DLLs.
+- Learning AAC-LC bitstream structure, ADTS framing, M4A box layout or pure Pascal codec organization.
+- Serving as the AAC-LC layer under Z-MediaKit, MiniAudioPortPascal or a larger pipeline.
+
+## When not to use it
+
+- Need Main / SSR / LTP / HE-AAC / HE-AAC v2 / xHE-AAC profiles or >2 channels — not supported.
+- Need high-compression audio quality competitive with modern encoders; the encoder uses ONLY_LONG windows, uniform quantization, per-band Huffman selection and a binary-search scalefactor rate control, with no psychoacoustic model.
+- Need gapless playback metadata, short-window switching, mid/side, intensity stereo, PNS, TNS or pulse coding on the **encode** side — not implemented in the encoder. (The decoder supports many of those tools.)
+- Need playback, audio devices, streaming protocol stack, container muxing beyond audio-only M4A/ADTS/WAV, C ABI/FFI, prebuilt binaries.
+- Need to assume AAC is patent-free — it is not; see “License and patents”.
+
+## Quick start
+
+```pascal
+uses
+  AAC.Types, AAC;
+
+var
+  ok: Boolean;
+  err: string;
+  frames: Int64;
+begin
+  ok := AACEncodeWavFile('input.wav', 'output.aac', 128, err);
+  if ok then
+    ok := AACDecodeWavFile('output.aac', 'back.wav', frames, err);
+  if not ok then
+    WriteLn(err);
+end.
+```
+
+M4A encode/decode file helpers:
+
+```pascal
+uses
+  AAC.Types, AAC;
+
+AACM4AEncodeWavFile('input.wav', 'output.m4a', 128, Err);
+AACM4ADecodeWavFile('output.m4a', 'back.wav', Frames, Err);
+```
+
+## Public API map
+
+### Facade — `src/AAC.pas`
+
+**Raw memory/buffer helpers**
+
+- `AACEncodePcm(const aPcm: PSingle; aFrames, aSampleRate, aChannels, aBitrateKbps: Integer; aStream: TStream; out aError: string): Boolean` — encodes interleaved float32 PCM in `[-1, 1]` into ADTS frames appended to `aStream`.
+- `AACDecodeStream(aData: PByte; aSize: Integer; out aInfo: TAACStreamInfo; out aSamples: TAACFloatArray; out aError: string): Boolean` — decodes every ADTS frame in a memory buffer to interleaved float32.
+- `AACM4AEncodePcm(const aPcm: PSingle; aFrames, aSampleRate, aChannels, aBitrateKbps: Integer; aStream: TStream; out aError: string): Boolean`.
+
+**`TStream` layer — WAV**
+
+- `AACProbeWavStream`, `AACProbeWavSizeStream`, `AACReadWavStream`, `AACWriteWavStream`. `TAACWavInfo` reports `SampleRate`, `Channels`, `BitsPerSample`, `IsFloat`, `Frames`.
+
+**`TStream` layer — ADTS**
+
+- `AACEncodeWavStream(aWavStream, aAdtsStream: TStream; aBitrateKbps: Integer; out aError: string): Boolean`
+- `AACProbeAdtsStream(aStream: TStream; out aInfo: TAACStreamInfo; out aError: string): Boolean`
+- `AACDecodeAdtsStream(aStream: TStream; out aInfo: TAACStreamInfo; out aSamples: TAACFloatArray; out aError: string): Boolean`
+- `AACDecodeAdtsStreamToWav(aAdtsStream, aWavStream: TStream; out aPcmFrames: Int64; out aError: string): Boolean`
+- `AACDecodeWavStream(aAdtsStream, aWavStream: TStream; out aPcmFrames: Int64; out aError: string): Boolean`
+- `AACDecodeToPcmStream(aStream: TStream; out aPcm: TAACFloatArray; out aInfo: TAACStreamInfo; out aError: string): Boolean`
+
+**`TStream` layer — M4A**
+
+- `AACM4AEncodeWavStream(aWavStream, aM4AStream: TStream; aBitrateKbps: Integer; out aError: string): Boolean`
+- `AACM4AProbeStream(aStream: TStream; out aInfo: TAACStreamInfo; out aError: string): Boolean`
+- `AACM4ADecodeToPcm(aM4AStream: TStream; out aPcm: TAACFloatArray; out aInfo: TAACStreamInfo; out aError: string): Boolean`
+- `AACM4ADecodeStreamToWav(aM4AStream, aWavStream: TStream; out aPcmFrames: Int64; out aError: string): Boolean`
+- `AACM4ADecodeWavStream(aM4AStream, aWavStream: TStream; out aPcmFrames: Int64; out aError: string): Boolean`
+
+**File wrappers**
+
+- ADTS/WAV: `AACEncodeWavFile`, `AACDecodeWavFile`, `AACDecodeToPcmFile`, `AACProbeAdtsFile`, `AACReadWavFile`, `AACProbeWavSizeFile`, `AACWriteWavFile`.
+- M4A: `AACM4AEncodeWavFile`, `AACM4AProbeFile`, `AACM4ADecodeWavFile`.
+- File wrappers only open `TFileStream` and delegate to the `TStream` routines; all format logic lives in the stream layer.
+
+**Stream contract**
+
+- Input streams are read from position 0 where documented; WAV/M4A writers truncate the destination and write from position 0. `AACEncodePcm` appends ADTS frames at the current stream position, so use a fresh or zero-length stream for one self-contained ADTS file.
+- Errors are reported through `out aError` plus a `Boolean` result; return `False` with message on failure.
+
+### Low-level codec — `src/AAC.Encoder.pas` and `src/AAC.Decoder.pas`
+
+- `TAACEncoder.Create(aSampleRate, aChannels, aBitrateKbps: Integer)`; check `IsValid` and `ErrorMessage`. `EncodePcm(aPcm: PSingle; aFrames: Integer; aOut: TStream; out aError: string): Boolean` may be called repeatedly; `Finish(aOut, out aError)` flushes remaining samples and the final overlap block. Properties include `SampleRate`, `Channels`, `BitrateKbps`, `TargetFrameBytes`, `FrameCount`.
+- `TAACDecoder.Create(aSampleRateIndex, aChannels: Integer)`; `DecodeAdtsFrame(aData: PByte; aSize: Integer; aOut: PSingle; aOutFrameCapacity: Integer; out aFramesOut: Integer; out aError: string): Boolean` decodes one complete ADTS frame to interleaved float PCM (1024 frames per channel on success); `DecodeRawDataBlock` decodes a raw AAC access unit without ADTS header. `AACDebugTrace` enables per-frame tracing.
+
+### M4A low-level helpers — `src/AAC.M4A.pas`
+
+- `AACM4AWriteFromAdts`, `AACM4AExtractAdts`, `AACM4AProbeData` convert/probe ADTS and M4A buffers. M4A stores raw AAC-LC access units; encoder inserts the same 1024-sample priming frame as the ADTS path, and decoding returns all frames including priming.
+
+### Shared types and constants — `src/AAC.Types.pas`
+
+- `TAACFloatArray = array of Single`; `TAACByteArray = array of Byte`.
+- `TAACAdtsHeader` fields include `MpegVersion`, `Profile`, `ObjectType`, `SampleRateIndex`, `SampleRate`, `ChannelConfig`, `FrameLength`, `HeaderBytes`, `RawDataBlocks`, `HasCRC`.
+- `TAACWavInfo`: `SampleRate`, `Channels`, `BitsPerSample`, `IsFloat`, `Frames`.
+- `TAACStreamInfo`: `SampleRate`, `SampleRateIndex`, `Channels`, `Profile`, `ObjectType`, `FrameCount`, `TotalBytes`, `MinFrameBytes`, `MaxFrameBytes`, `HasCRC`.
+- `AAC_FRAME_SAMPLES = 1024`, `AAC_MAX_CHANNELS = 2`, `AAC_ADTS_HEADER_BYTES = 7`, `AAC_MAX_FRAME_BYTES = 8191`, `AAC_OBJECT_LC = 2`.
+- Supported rates table order (`AAC_SUPPORTED_RATES`, index 0–12): 96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350 Hz.
+- Result codes: `AAC_OK = 0`, `AAC_ERR_ARGS = -2`, `AAC_ERR_IO = -4`, `AAC_ERR_FORMAT = -5`, `AAC_ERR_UNSUPPORTED = -6`, `AAC_ERR_OVERFLOW = -7`, `AAC_AT_END = -17`.
+- Helpers: `AACParseAdtsHeader`, `AACBuildAdtsHeader`, `AACSampleRateIndex`, `AACSampleRateFromIndex`.
+
+### Unit map — `src/`
+
+| Path | Role |
+|---|---|
+| `AAC.pas` | High-level facade: WAV, ADTS, M4A, file/stream/memory helpers. |
+| `AAC.Types.pas` | Shared types, ADTS header, sample-rate table, result codes. |
+| `AAC.Tables.pas` + `AAC.Tables.inc` | AAC static tables. |
+| `AAC.BitIO.pas` | Bit-level reader/writer. |
+| `AAC.Huffman.pas` | Huffman codebooks and symbol coding. |
+| `AAC.Filterbank.pas` | MDCT/IMDCT and windowing/filterbank. |
+| `AAC.Encoder.pas` | AAC-LC encoder (`TAACEncoder`). |
+| `AAC.Decoder.pas` | AAC-LC decoder (`TAACDecoder`). |
+| `AAC.M4A.pas` | ISO BMFF audio-only M4A read/write/probe/convert. |
+| `AAC.Define.inc` | FPC/Delphi compiler switches and endian guard. |
+
+## Repository index
+
+| Path | What to read it for |
+|---|---|
+| `README.md` | Chinese overview, usage, verification, boundaries and patent notice. |
+| `README_en.md` | English overview, usage, verification, boundaries and patent notice. |
+| `src/AAC.pas` | All high-level function names, signatures and stream contract comments. |
+| `src/AAC.Encoder.pas` | Encoder design notes and low-level class. |
+| `src/AAC.Decoder.pas` | Decoder supported tools and low-level class. |
+| `src/AAC.M4A.pas` | M4A box/atom handling and ADTS conversion helpers. |
+| `src/AAC.Types.pas` | Public records, constants and ADTS header helpers. |
+| `demo/pmmake.pms` | Demo project discovery and build configuration. |
+| `LICENSE` | MIT license text. |
+| `llms.txt` | This LLM-oriented index. |
+
+## Build and demos
+
+`pmmake` comes from Z-PasMake: https://github.com/PassByYou888/Z-PasMake
+
+```bat
+pmmake demo\pmmake.pms --build --mode=Release
+lazbuild demo\_996_AAC_HelloWorld\_996_AAC_HelloWorld.lpi
+demo\Binary\_996_AAC_HelloWorld.exe --selftest
+```
+
+- `demo/pmmake.pms` discovers the 4 Lazarus `.lpr` projects and generates/corrects their `.lpi` files with relative paths; `emitpaths = off` keeps Delphi projects free of `DCC_UnitSearchPath`.
+- The repository currently contains 4 Lazarus `.lpr` files and no `.dpr`, so pmmake generates 4 `.lpi` files and no `.dproj` yet; a future `.dpr` will be picked up automatically.
+- Output executables: `demo/Binary/`; builds verified with `pmmake demo\pmmake.pms --build --mode=Release`; repeated pmmake runs are idempotent.
+- Demo projects (all Lazarus, forms in `.lfm`):
+  - `_996_AAC_HelloWorld` — smallest host: synthesizes a tone, encodes in memory to ADTS, writes `.aac`, decodes back to WAV, compares against source while skipping the 1024-sample encoder delay.
+  - `_997_AAC_Encode` — WAV to ADTS AAC encoder front end with selectable bitrate, probe and in-memory decode SNR report.
+  - `_998_AAC_Decode` — ADTS stream inspector and WAV decoder; read-only ADTS probe plus decode to WAV.
+  - `_999_AAC_Probe` — frame-by-frame ADTS inspector and decode meter; walks headers, verifies frame lengths, writes a full frame table.
+- Every demo supports `--selftest` (headless, result in `<exe>_run.log`) and `--shot` (auto screenshot then exit); logs and output files stay beside the executable.
+
+## Verification and limits
+
+- Self-tests: **129 / 129** pass on FPC 3.2.2 (Windows x64, Debian 13 x64) and Delphi 13 (Win64, Win32, Linux x64 cross-compiled and run on Debian 13).
+- FFmpeg 3.4.2 interoperability passes in both directions. Documented SNR: FFmpeg output decoded by Z-AAC is 135.52 / 135.53 dB; Z-AAC output decoded by FFmpeg is 63.86 dB. These are documented results; rerun on your own material before relying on quality.
+- Demo status: all 4 Lazarus demos build in Release, pass `--selftest`, and pmmake regeneration is idempotent.
+- Supported: AAC-LC only, mono/stereo, all 13 standard AAC sample rates, 8–512 kbps encoding.
+- Not supported: Main, SSR, LTP, HE-AAC, HE-AAC v2, xHE-AAC; encoder ONLY_LONG windows only; no short-window switching, MS, IS, PNS, TNS, pulse, FIL or gapless metadata on encode; no playback, streaming stack, audio device, C ABI/FFI or prebuilt binaries.
+- Encoder output from FPC and Delphi may differ by a few bytes due to last-bit rounding differences in RTL trigonometric functions; do not assert byte-identical streams across compilers.
+- Priming delay: AAC encoder adds a 1024-sample priming frame; generic ADTS has no gapless metadata, so decoded output includes that priming frame. The HelloWorld/Encode demo accounts for this when measuring SNR.
+- Little-endian only; macOS, mobile and other targets untested.
+
+## License and patents
+
+- **Code license: MIT** (`LICENSE`). Free to use, copy, modify, merge, publish, distribute, sublicense and sell, keeping copyright and permission notices.
+- MIT grants **no AAC patent license**. AAC is not a royalty-free standard; the README notes historical patent holders and pools (for example Fraunhofer IIS, Dolby, Sony, Nokia, Philips, ETRI, AT&T and Via LA) and that some patents may still be in force in some jurisdictions. Commercial distribution, hardware embedding or app-store software may require patent licenses in some countries. Perform your own patent search/FTO analysis or consult a lawyer. This is not legal advice.
+- Z-AAC is an independent implementation; names such as AAC, AAC-LC and ISO/IEC 14496-3 are used only for format compatibility and do not imply ISO/IEC, MPEG, Fraunhofer, Dolby or patent-pool endorsement.
+- For a royalty-free alternative, consider the sibling Z-Opus repository.
+
+## Related projects
+
+- Z-MP3 — pure Pascal MP3 encoder/decoder: https://github.com/PassByYou888/Z-MP3
+- Z-Flac — pure Pascal native FLAC encoder/decoder: https://github.com/PassByYou888/Z-Flac
+- Z-Opus — pure Pascal CELT-only Opus and Ogg Opus: https://github.com/PassByYou888/Z-Opus
+- Z-PasMake / pmmake — Pascal project generator and builder: https://github.com/PassByYou888/Z-PasMake
+- Larger stacks: Z-MediaKit https://github.com/PassByYou888/Z-MediaKit , MiniAudioPortPascal https://github.com/PassByYou888/MiniAudioPortPascal , FFmpeg https://ffmpeg.org/
+
+## Keywords / aliases
+
+English: Z-AAC, ZAAC, pure Pascal AAC, AAC-LC, MPEG-4 Audio, ISO/IEC 14496-3, AAC encoder, AAC decoder, ADTS, M4A, MP4 audio, ISO BMFF, WAV, PCM, float32, priming delay, Huffman, MDCT, Object Pascal, Delphi, Free Pascal, FPC, Lazarus, no DLL, zero dependencies, MIT, AAC patent notice.
+
+中文：Z-AAC、纯 Pascal AAC、AAC-LC、MPEG-4 Audio、ISO/IEC 14496-3、AAC 编码器、AAC 解码器、ADTS、M4A、MP4 音频、ISO BMFF、WAV、PCM、float32、编码器预延迟、Huffman、MDCT、Object Pascal、Delphi、Free Pascal、FPC、Lazarus、无外部 DLL、零依赖、MIT 许可、AAC 专利说明。
