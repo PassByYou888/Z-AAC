@@ -1,0 +1,6 @@
+# Build output of the demos (Lazarus: ..\Binary and ..\Temp relative to each .lpi)
+/demo/Binary/
+/demo/Temp/
+
+# Tool-generated local Delphi search path file
+/include_path.txt
