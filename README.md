@@ -60,7 +60,7 @@ Z 系音视频技术体系由**音视频应用框架**、**基础视频支持库
 
 ```text
 src/            AAC-LC 编解码库（9 个 .pas + 2 个 .inc）：AAC.pas 门面、AAC.Encoder / AAC.Decoder / AAC.Filterbank / AAC.Huffman / AAC.BitIO / AAC.Tables / AAC.M4A / AAC.Types 与 AAC.Define.inc
-demo/           四台 Lazarus 演示工程（_996_AAC_HelloWorld、_997_AAC_Encode、_998_AAC_Decode、_999_AAC_Probe）与 pmmake.pms 构建脚本
+demo/           四台 Lazarus 演示工程（_996_AAC_HelloWorld、_997_AAC_Encode、_998_AAC_Decode、_999_AAC_Probe）、pmmake.pms 构建脚本与 screenshots/（4 张 q50 JPG 截图）
 README.md       中文说明
 README_en.md    英文说明
 LICENSE         MIT 许可证
@@ -116,3 +116,25 @@ demo\Binary\_996_AAC_HelloWorld.exe --selftest
 欢迎提 Issue、PR 或直接拿去集成。采用前请务必自行编译并验证你的实际场景。
 
 **2026**，持续维护中。
+
+---
+
+## 全部 Demo 界面截图
+
+以下截图来自仓库自带的 4 台 Lazarus 演示工程，已用 MemoryRaster 光栅库转为质量 50 的 JPG，保存在 `demo\screenshots\`。
+
+**_996_AAC_HelloWorld**：AAC-LC 入门自检台，选择采样率与声道后一键执行编码/解码往返并查看日志。
+
+![](demo/screenshots/_996_AAC_HelloWorld.jpg)
+
+**_997_AAC_Encode**：编码工作台，生成或选择 WAV 输入并编码为 ADTS / M4A，显示进度与输出文件信息。
+
+![](demo/screenshots/_997_AAC_Encode.jpg)
+
+**_998_AAC_Decode**：解码工作台，读取 ADTS / M4A，显示输入探针并把 AAC 解码为 16-bit PCM WAV。
+
+![](demo/screenshots/_998_AAC_Decode.jpg)
+
+**_999_AAC_Probe**：ADTS 逐帧探针，列出帧头、帧长、声道、采样率与总时长，并分析峰值和 RMS。
+
+![](demo/screenshots/_999_AAC_Probe.jpg)
