@@ -180,6 +180,8 @@ demo\Binary\_996_AAC_HelloWorld.exe --selftest
 - The repository currently contains 4 Lazarus `.lpr` files and no `.dpr`, so pmmake generates 4 `.lpi` files and no `.dproj` yet; a future `.dpr` will be picked up automatically.
 - Output executables: `demo/Binary/`; builds verified with `pmmake demo\pmmake.pms --build --mode=Release`; repeated pmmake runs are idempotent.
 - Demo projects (all Lazarus, forms in `.lfm`):
+
+- Demo screenshots: 4 quality-50 JPGs in `demo/screenshots/` are embedded with captions at the end of `README.md` and `README_en.md`.
   - `_996_AAC_HelloWorld` — smallest host: synthesizes a tone, encodes in memory to ADTS, writes `.aac`, decodes back to WAV, compares against source while skipping the 1024-sample encoder delay.
   - `_997_AAC_Encode` — WAV to ADTS AAC encoder front end with selectable bitrate, probe and in-memory decode SNR report.
   - `_998_AAC_Decode` — ADTS stream inspector and WAV decoder; read-only ADTS probe plus decode to WAV.
