@@ -60,7 +60,7 @@ The Z audio/video family consists of **audio/video application frameworks**, **b
 
 ```text
 src/            AAC-LC codec library (9 .pas files + 2 .inc files): facade AAC.pas, AAC.Encoder / AAC.Decoder / AAC.Filterbank / AAC.Huffman / AAC.BitIO / AAC.Tables / AAC.M4A / AAC.Types, and AAC.Define.inc
-demo/           Four Lazarus demo projects (_996_AAC_HelloWorld, _997_AAC_Encode, _998_AAC_Decode, _999_AAC_Probe) and the pmmake.pms build script
+demo/           Four Lazarus demo projects (_996_AAC_HelloWorld, _997_AAC_Encode, _998_AAC_Decode, _999_AAC_Probe), the pmmake.pms build script, and screenshots/ (4 quality-50 JPG images)
 README.md       Chinese documentation
 README_en.md    English documentation
 LICENSE         MIT licence
@@ -116,3 +116,25 @@ Tired of dragging a whole framework into a small tool just to get an AAC codec, 
 Issues, PRs or direct integration are welcome. Before adopting it, build and verify it against your actual scenario.
 
 **2026**, maintained continuously.
+
+---
+
+## All demo screenshots
+
+These screenshots come from the four bundled Lazarus demo projects. They were converted to quality-50 JPG with the MemoryRaster library and stored under `demo\screenshots\`.
+
+**_996_AAC_HelloWorld**: AAC-LC quick-start self-test; choose sample rate and channels, run a one-click encode/decode round trip and inspect the log.
+
+![](demo/screenshots/_996_AAC_HelloWorld.jpg)
+
+**_997_AAC_Encode**: encode workbench that generates or accepts a WAV input and encodes it to ADTS / M4A with progress and output details.
+
+![](demo/screenshots/_997_AAC_Encode.jpg)
+
+**_998_AAC_Decode**: decode workbench that reads ADTS / M4A, shows input probe information and decodes AAC to 16-bit PCM WAV.
+
+![](demo/screenshots/_998_AAC_Decode.jpg)
+
+**_999_AAC_Probe**: frame-by-frame ADTS probe listing headers, frame lengths, channels, sample rate and duration, plus peak/RMS analysis.
+
+![](demo/screenshots/_999_AAC_Probe.jpg)
