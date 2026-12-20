@@ -206,6 +206,8 @@ demo\Binary\_996_AAC_HelloWorld.exe --selftest
 
 ## Related projects
 
+Z audio family note: the Z-* codec repositories below have no code dependency on each other (each is a standalone zero-dependency library) yet belong to one technical whole; MiniAudioPortPascal is the application-level framework that gathers all four codec libraries (MP3 / AAC / FLAC / Opus) with the MiniAudio engine.
+
 - Z-MP3 — pure Pascal MP3 encoder/decoder: https://github.com/PassByYou888/Z-MP3
 - Z-Flac — pure Pascal native FLAC encoder/decoder: https://github.com/PassByYou888/Z-Flac
 - Z-Opus — pure Pascal CELT-only Opus and Ogg Opus: https://github.com/PassByYou888/Z-Opus
