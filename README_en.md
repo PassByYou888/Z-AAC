@@ -138,3 +138,19 @@ These screenshots come from the four bundled Lazarus demo projects. They were co
 **_999_AAC_Probe**: frame-by-frame ADTS probe listing headers, frame lengths, channels, sample rate and duration, plus peak/RMS analysis.
 
 ![](demo/screenshots/_999_AAC_Probe.jpg)
+
+---
+
+## Technology Systems
+
+Classified by source files:
+
+- Audio Codec & Speech (S16)
+
+## Code Statistics
+
+- Code lines (non-empty, non-comment): 9,308
+- Physical lines: 10,526
+- Code files: 21
+- Language breakdown: Pascal 9,308 (100.0%)
+- Counting rules: code lines are non-empty, non-comment lines; binaries and form/project descriptor files are excluded.
